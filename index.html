@@ -6,18 +6,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="기말고사 플랜" />
-  <meta name="theme-color" content="#0A0C10" id="theme-color-meta" />
+  <meta name="theme-color" content="#0B0E14" id="theme-color-meta" />
   <title>2026 기말고사 벼락치기 매니저</title>
   <style>
     /* ==========================================================================
-       1. DESIGN TOKENS & THEME VARIABLES (Apple-inspired Minimal Dark / Light)
+       1. DESIGN TOKENS & THEME VARIABLES (Apple-inspired Dark / Light)
        ========================================================================== */
     :root {
-      --bg-base: #0A0C10;
-      --bg-surface: #141720;
-      --bg-surface-hover: #1B1F2B;
-      --bg-elevated: #1E2230;
-      --bg-glass: rgba(20, 23, 32, 0.78);
+      --bg-base: #0B0E14;
+      --bg-surface: #141923;
+      --bg-surface-hover: #1B2230;
+      --bg-elevated: #1D2432;
+      --bg-glass: rgba(20, 25, 35, 0.85);
       --border-subtle: rgba(255, 255, 255, 0.08);
       --border-strong: rgba(255, 255, 255, 0.16);
       --text-primary: #F5F7FA;
@@ -44,12 +44,13 @@
       --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.5);
       --radius-sm: 10px;
       --radius-md: 16px;
-      --radius-lg: 22px;
+      --radius-lg: 20px;
       --radius-pill: 9999px;
       --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --sidebar-w: 248px;
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
     }
 
     [data-theme="light"] {
@@ -57,7 +58,7 @@
       --bg-surface: #FFFFFF;
       --bg-surface-hover: #F8FAFC;
       --bg-elevated: #EDF1F7;
-      --bg-glass: rgba(255, 255, 255, 0.82);
+      --bg-glass: rgba(255, 255, 255, 0.88);
       --border-subtle: rgba(15, 23, 42, 0.08);
       --border-strong: rgba(15, 23, 42, 0.15);
       --text-primary: #0F172A;
@@ -81,13 +82,15 @@
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
       background-color: var(--bg-base);
       color: var(--text-primary);
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
       font-size: 15px;
       line-height: 1.5;
       word-break: keep-all;
-      overflow-x: hidden;
+      overflow-wrap: break-word;
+      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
       transition: background-color 0.25s var(--ease-spring), color 0.25s var(--ease-spring);
     }
@@ -107,63 +110,152 @@
       padding: 0;
     }
 
-    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
 
     /* ==========================================================================
-       3. LAYOUT SHELL (iPhone Bottom Tab Bar <-> iPad Left Sidebar)
+       3. ZERO-OVERLAP FLEXBOX APP SHELL (iPad Sticky Sidebar / iPhone Bottom Bar)
        ========================================================================== */
     .app-shell {
-      display: flex;
+      width: 100%;
       min-height: 100dvh;
     }
 
-    /* iPad Sidebar (>= 768px) */
-    .sidebar {
-      display: none;
-    }
+    /* iPad & Desktop (>= 820px): Sticky Flexbox Sidebar (NEVER position: fixed) */
+    @media (min-width: 820px) {
+      .app-shell {
+        display: flex;
+        align-items: flex-start;
+        width: 100%;
+        min-height: 100dvh;
+      }
 
-    @media (min-width: 768px) {
       .sidebar {
         display: flex;
         flex-direction: column;
-        width: var(--sidebar-w);
-        position: fixed;
+        position: sticky;
         top: 0;
         left: 0;
-        bottom: 0;
+        width: 244px;
+        flex: 0 0 244px;
+        height: 100dvh;
+        overflow-y: auto;
+        z-index: 20;
         background: var(--bg-surface);
         border-right: 1px solid var(--border-subtle);
-        padding: calc(20px + var(--safe-top)) 16px calc(20px + var(--safe-bottom));
-        z-index: 40;
+        padding: calc(20px + var(--safe-top)) 14px calc(20px + var(--safe-bottom)) max(14px, var(--safe-left));
+        transition: width 0.28s var(--ease-spring), flex-basis 0.28s var(--ease-spring), padding 0.28s var(--ease-spring), opacity 0.2s ease;
       }
+
+      .app-shell.sidebar-collapsed .sidebar {
+        width: 0;
+        flex: 0 0 0;
+        padding-left: 0;
+        padding-right: 0;
+        border-right-color: transparent;
+        opacity: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
       .main-content {
-        margin-left: var(--sidebar-w);
-        width: calc(100% - var(--sidebar-w));
-        padding-bottom: 40px !important;
+        flex: 1 1 0%;
+        min-width: 0;
+        width: 100%;
+        padding: calc(24px + var(--safe-top)) max(28px, var(--safe-right)) 40px 28px;
       }
+
+      .content-container {
+        max-width: 1040px;
+        margin: 0 auto;
+        width: 100%;
+        min-width: 0;
+      }
+
       .bottom-nav {
         display: none !important;
       }
+
       .mobile-theme-btn {
         display: none !important;
       }
+
+      .reopen-sidebar-btn {
+        display: none;
+      }
+
+      .app-shell.sidebar-collapsed .reopen-sidebar-btn {
+        display: inline-flex;
+      }
     }
 
+    /* iPhone & iPad Split View (< 820px): Full-width + Fixed Bottom Tab Bar */
+    @media (max-width: 819px) {
+      .app-shell {
+        display: block;
+        width: 100%;
+        min-height: 100dvh;
+      }
+
+      .sidebar {
+        display: none !important;
+      }
+
+      .reopen-sidebar-btn {
+        display: none !important;
+      }
+
+      .main-content {
+        width: 100%;
+        min-width: 0;
+        padding: max(16px, var(--safe-top)) 16px calc(88px + var(--safe-bottom)) 16px;
+      }
+
+      .content-container {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+        background: var(--bg-glass);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+        border-top: 1px solid var(--border-strong);
+        padding: 6px 10px calc(6px + var(--safe-bottom));
+        gap: 4px;
+      }
+    }
+
+    /* Sidebar Internal Styles */
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 6px 10px 20px;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px 16px;
       border-bottom: 1px solid var(--border-subtle);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+      min-width: 0;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
 
     .brand-icon {
       width: 34px;
       height: 34px;
+      flex-shrink: 0;
       border-radius: 10px;
       background: linear-gradient(135deg, var(--accent), var(--indigo));
       display: flex;
@@ -171,21 +263,45 @@
       justify-content: center;
       color: #fff;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 15px;
       box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .brand-text {
+      min-width: 0;
     }
 
     .brand-text h1 {
       margin: 0;
-      font-size: 15px;
-      font-weight: 700;
+      font-size: 14.5px;
+      font-weight: 800;
       letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .brand-text p {
       margin: 0;
       font-size: 11px;
       color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .collapse-btn {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background 0.2s, color 0.2s;
+    }
+    .collapse-btn:hover {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
     }
 
     .sidebar-nav {
@@ -198,13 +314,14 @@
     .nav-btn {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       min-height: 44px;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: var(--radius-sm);
       color: var(--text-secondary);
       font-size: 14px;
       font-weight: 600;
+      white-space: nowrap;
       transition: all 0.2s var(--ease-spring);
     }
 
@@ -219,58 +336,24 @@
     }
 
     .sidebar-footer {
-      padding-top: 16px;
+      padding-top: 14px;
       border-top: 1px solid var(--border-subtle);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
     }
 
-    /* Main Content Area */
-    .main-content {
-      flex: 1;
-      width: 100%;
-      padding: calc(14px + var(--safe-top)) 16px calc(96px + var(--safe-bottom));
-      max-width: 1180px;
-      margin: 0 auto;
-    }
-
-    @media (min-width: 768px) {
-      .main-content {
-        padding: calc(24px + var(--safe-top)) 28px 48px;
-      }
-    }
-
-    /* Mobile Floating Bottom Tab Bar */
-    .bottom-nav {
-      position: fixed;
-      left: 14px;
-      right: 14px;
-      bottom: calc(12px + var(--safe-bottom));
-      height: 64px;
-      background: var(--bg-glass);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-float);
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 4px;
-      z-index: 50;
-    }
-
+    /* Bottom Nav Buttons */
     .bottom-nav-btn {
+      flex: 1 1 0%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 3px;
-      border-radius: 16px;
+      border-radius: 12px;
       color: var(--text-secondary);
       font-size: 11px;
       font-weight: 600;
-      min-height: 44px;
+      min-height: 48px;
       transition: all 0.2s var(--ease-spring);
     }
 
@@ -286,11 +369,12 @@
     }
 
     /* ==========================================================================
-       4. SHARED COMPONENTS (Cards, Badges, Buttons, Progress)
+       4. SHARED COMPONENTS
        ========================================================================== */
     .tab-panel {
       display: none;
-      animation: fadeSlideIn 0.3s var(--ease-spring);
+      min-width: 0;
+      animation: fadeSlideIn 0.28s var(--ease-spring);
     }
     .tab-panel.active {
       display: block;
@@ -307,6 +391,7 @@
       border-radius: var(--radius-md);
       padding: 18px;
       box-shadow: var(--shadow-card);
+      min-width: 0;
       transition: transform 0.2s var(--ease-spring), border-color 0.2s var(--ease-spring);
     }
 
@@ -315,7 +400,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
+      min-width: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
     }
 
     .page-title {
@@ -332,8 +425,8 @@
     }
 
     .icon-btn {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
@@ -351,7 +444,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      min-height: 44px;
+      min-height: 42px;
       padding: 0 16px;
       border-radius: 12px;
       font-size: 14px;
@@ -375,10 +468,10 @@
       border: 1px solid rgba(244, 63, 94, 0.25);
     }
     .btn-sm {
-      min-height: 36px;
+      min-height: 34px;
       padding: 0 12px;
       font-size: 12px;
-      border-radius: 10px;
+      border-radius: 9px;
     }
 
     .progress-track {
@@ -393,7 +486,7 @@
       height: 100%;
       border-radius: var(--radius-pill);
       background: linear-gradient(90deg, var(--accent), var(--cyan));
-      transition: width 0.5s var(--ease-spring);
+      transition: width 0.45s var(--ease-spring);
     }
 
     .badge {
@@ -415,8 +508,9 @@
       grid-template-columns: 1fr;
       gap: 12px;
       margin-bottom: 18px;
+      min-width: 0;
     }
-    @media (min-width: 768px) {
+    @media (min-width: 720px) {
       .hero-grid {
         grid-template-columns: 1.15fr 1fr;
       }
@@ -435,8 +529,7 @@
       font-size: 12px;
       font-weight: 700;
       color: var(--accent);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
     }
 
     .dday-main {
@@ -462,20 +555,19 @@
       display: flex;
       justify-content: space-between;
       align-items: baseline;
+      gap: 8px;
     }
 
     /* Horizontal Date Strip */
     .date-strip-wrap {
-      margin: 0 -16px 16px;
-      padding: 0 16px;
+      width: 100%;
+      min-width: 0;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
+      margin-bottom: 16px;
     }
     .date-strip-wrap::-webkit-scrollbar { display: none; }
-    @media (min-width: 768px) {
-      .date-strip-wrap { margin: 0 0 18px; padding: 0; }
-    }
 
     .date-strip {
       display: inline-flex;
@@ -487,12 +579,18 @@
     .date-divider {
       font-size: 11px;
       font-weight: 700;
-      color: var(--amber);
-      background: var(--amber-soft);
       padding: 6px 10px;
       border-radius: var(--radius-pill);
       white-space: nowrap;
-      margin: 0 4px;
+      margin: 0 2px;
+    }
+    .date-divider.prep {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .date-divider.exam {
+      color: var(--amber);
+      background: var(--amber-soft);
     }
 
     .date-pill {
@@ -500,14 +598,15 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-width: 56px;
-      min-height: 60px;
+      min-width: 54px;
+      min-height: 58px;
       padding: 6px 10px;
       border-radius: 14px;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       transition: all 0.2s var(--ease-spring);
       position: relative;
+      flex-shrink: 0;
     }
 
     .date-pill.active {
@@ -518,8 +617,8 @@
       transform: translateY(-2px);
     }
 
-    .date-pill .d-day { font-size: 11px; font-weight: 600; opacity: 0.8; }
-    .date-pill .d-num { font-size: 15px; font-weight: 800; margin-top: 2px; }
+    .date-pill .d-day { font-size: 11px; font-weight: 600; opacity: 0.85; }
+    .date-pill .d-num { font-size: 14.5px; font-weight: 800; margin-top: 2px; }
     .date-pill .d-dot {
       width: 5px;
       height: 5px;
@@ -538,6 +637,7 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 16px;
+      min-width: 0;
     }
 
     .routine-chip {
@@ -565,13 +665,14 @@
       color: var(--rose);
     }
 
-    /* Daily Progress Bar */
+    /* Daily Progress Header */
     .daily-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+      min-width: 0;
     }
 
     /* Study Blocks Grid */
@@ -579,10 +680,11 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 12px;
+      min-width: 0;
     }
     @media (min-width: 960px) {
       .blocks-list {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
@@ -594,14 +696,13 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-width: 0;
       transition: all 0.25s var(--ease-spring);
-      position: relative;
-      overflow: hidden;
     }
 
     .block-card.completed {
       opacity: 0.68;
-      border-color: rgba(16, 185, 129, 0.3);
+      border-color: rgba(16, 185, 129, 0.35);
     }
 
     .block-card.completed .block-mission {
@@ -613,9 +714,9 @@
       display: flex;
       align-items: flex-start;
       gap: 12px;
+      min-width: 0;
     }
 
-    /* Custom Spring Checkbox */
     .check-btn {
       width: 28px;
       height: 28px;
@@ -651,7 +752,7 @@
     }
 
     .block-body {
-      flex: 1;
+      flex: 1 1 0%;
       min-width: 0;
     }
 
@@ -683,10 +784,11 @@
       gap: 8px;
       padding-top: 10px;
       border-top: 1px solid var(--border-subtle);
+      min-width: 0;
     }
 
     .memo-input {
-      flex: 1;
+      flex: 1 1 0%;
       min-width: 0;
       background: var(--bg-elevated);
       border: 1px solid transparent;
@@ -696,12 +798,8 @@
       color: var(--text-primary);
       transition: border-color 0.2s;
     }
-    .memo-input:focus {
-      border-color: var(--accent);
-    }
-    .memo-input::placeholder {
-      color: var(--text-tertiary);
-    }
+    .memo-input:focus { border-color: var(--accent); }
+    .memo-input::placeholder { color: var(--text-tertiary); }
 
     /* ==========================================================================
        6. TAB 2: SUBJECTS & GRANULAR TRACKER
@@ -710,10 +808,11 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 14px;
+      min-width: 0;
     }
-    @media (min-width: 768px) {
+    @media (min-width: 760px) {
       .subjects-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
@@ -728,6 +827,7 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 10px;
+      min-width: 0;
     }
 
     .subj-title {
@@ -808,8 +908,9 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 16px;
-      max-width: 680px;
+      max-width: 640px;
       margin: 0 auto;
+      min-width: 0;
     }
 
     .timer-card {
@@ -823,6 +924,7 @@
 
     .active-mission-banner {
       width: 100%;
+      min-width: 0;
       padding: 12px 16px;
       border-radius: 14px;
       background: var(--bg-elevated);
@@ -832,16 +934,16 @@
 
     .timer-ring-wrap {
       position: relative;
-      width: 240px;
-      height: 240px;
+      width: 236px;
+      height: 236px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
     .timer-svg {
-      width: 240px;
-      height: 240px;
+      width: 236px;
+      height: 236px;
       transform: rotate(-90deg);
     }
 
@@ -902,14 +1004,16 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 16px;
+      min-width: 0;
     }
-    @media (min-width: 900px) {
+    @media (min-width: 920px) {
       .sync-grid {
-        grid-template-columns: 1.25fr 1fr;
+        grid-template-columns: 1.3fr 1fr;
       }
     }
 
     .table-wrap {
+      width: 100%;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
     }
@@ -958,7 +1062,7 @@
     }
 
     /* ==========================================================================
-       9. MODAL & TOAST & CONFETTI CANVAS
+       9. MODAL, TOAST & CONFETTI
        ========================================================================== */
     .modal-backdrop {
       position: fixed;
@@ -986,14 +1090,12 @@
     }
 
     .modal-title {
-      margin: 0 0 8px;
+      margin: 0 0 10px;
       font-size: 18px;
       font-weight: 800;
     }
 
-    .form-group {
-      margin-bottom: 12px;
-    }
+    .form-group { margin-bottom: 12px; }
     .form-group label {
       display: block;
       font-size: 12px;
@@ -1037,9 +1139,7 @@
       pointer-events: none;
       white-space: nowrap;
     }
-    .toast.show {
-      transform: translateX(-50%) translateY(0);
-    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
 
     #confetti-canvas {
       position: fixed;
@@ -1053,33 +1153,38 @@
   <canvas id="confetti-canvas"></canvas>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <div class="app-shell">
-    <!-- ==================== iPad Left Sidebar ==================== -->
-    <aside class="sidebar">
+  <div class="app-shell" id="app-shell">
+    <!-- ==================== Sticky Flexbox Sidebar (iPad / Desktop) ==================== -->
+    <aside class="sidebar" aria-label="주 메뉴">
       <div class="brand">
-        <div class="brand-icon">G2</div>
-        <div class="brand-text">
-          <h1>기말고사 벼락치기</h1>
-          <p>2026학년도 2학기 · 8과목</p>
+        <div class="brand-left">
+          <div class="brand-icon">G2</div>
+          <div class="brand-text">
+            <h1>기말고사 벼락치기</h1>
+            <p>2026학년도 2학기 · 8과목</p>
+          </div>
         </div>
+        <button class="collapse-btn" id="collapse-sidebar-btn" title="사이드바 접기" aria-label="사이드바 접기">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="14 9 11 12 14 15"/></svg>
+        </button>
       </div>
 
-      <nav class="sidebar-nav" id="sidebar-nav">
+      <nav class="sidebar-nav">
         <button class="nav-btn active" data-tab="daily">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          일간 플랜
+          <span>일간 플랜</span>
         </button>
         <button class="nav-btn" data-tab="subjects">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          과목·범위
+          <span>과목·범위</span>
         </button>
         <button class="nav-btn" data-tab="timer">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3L2 6"/><path d="M22 6l-3-3"/><path d="M12 2v3"/></svg>
-          집중 타이머
+          <span>집중 타이머</span>
         </button>
         <button class="nav-btn" data-tab="timetable">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          시간표·동기화
+          <span>시간표·동기화</span>
         </button>
       </nav>
 
@@ -1090,239 +1195,265 @@
       </div>
     </aside>
 
-    <!-- ==================== Main Content ==================== -->
+    <!-- ==================== Main Content Area ==================== -->
     <main class="main-content">
+      <div class="content-container">
 
-      <!-- TAB 1: DAILY SCHEDULE -->
-      <section id="tab-daily" class="tab-panel active">
-        <header class="top-header">
-          <div>
-            <h2 class="page-title">일간 플랜</h2>
-            <p class="page-subtitle">준비주간 55.25h + 시험주간 직전 올인</p>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button class="icon-btn" id="add-task-btn" title="커스텀 일정 추가" aria-label="일정 추가">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            </button>
-            <button class="icon-btn mobile-theme-btn" id="mobile-theme-btn" title="테마 전환" aria-label="테마 전환">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-            </button>
-          </div>
-        </header>
-
-        <!-- Hero Summary -->
-        <div class="hero-grid">
-          <div class="card dday-card">
-            <div>
-              <div class="dday-label">2026 기말고사 시작까지</div>
-              <div class="dday-main tabular" id="dday-countdown">D-7</div>
-              <div class="dday-sub tabular" id="dday-detail">12/14(월) 08:20 영어Ⅱ 시작</div>
+        <!-- TAB 1: DAILY SCHEDULE -->
+        <section id="tab-daily" class="tab-panel active">
+          <header class="top-header">
+            <div class="header-left">
+              <button class="icon-btn reopen-sidebar-btn" data-action="reopen-sidebar" title="사이드바 열기" aria-label="사이드바 열기">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="13 9 16 12 13 15"/></svg>
+              </button>
+              <div>
+                <h2 class="page-title">일간 플랜</h2>
+                <p class="page-subtitle">준비주간 55.25h + 시험주간 직전 올인</p>
+              </div>
             </div>
-            <div style="text-align:right;">
-              <div class="badge" style="background:var(--accent-soft); color:var(--accent);" id="dday-badge">준비 주간</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary btn-sm" id="add-task-btn" style="min-height:42px; padding:0 14px;">+ 일정 추가</button>
+              <button class="icon-btn mobile-theme-btn" id="mobile-theme-btn" title="테마 전환" aria-label="테마 전환">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+              </button>
             </div>
-          </div>
+          </header>
 
-          <div class="card overall-card">
-            <div class="overall-row">
-              <span style="font-size:13px; font-weight:700; color:var(--text-secondary);">전체 누적 진행률</span>
-              <span class="tabular" style="font-size:18px; font-weight:800; color:var(--accent);" id="overall-pct">0%</span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" id="overall-bar" style="width:0%;"></div>
-            </div>
-            <div class="overall-row" style="font-size:12px; color:var(--text-secondary);">
-              <span class="tabular" id="overall-hours">완료 0.0h / 준비주 55.25h</span>
-              <span class="tabular" id="overall-tasks">0 / 0 블록</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Horizontal Date Pills -->
-        <div class="date-strip-wrap">
-          <div class="date-strip" id="date-strip"></div>
-        </div>
-
-        <!-- Fixed Routine Strip -->
-        <div class="routine-strip" id="routine-strip"></div>
-
-        <!-- Daily Progress Header -->
-        <div class="daily-header">
-          <div>
-            <strong id="selected-day-title" style="font-size:16px;">12월 7일 (월)</strong>
-            <span id="selected-day-sub" class="tabular" style="font-size:12.5px; color:var(--text-secondary); margin-left:8px;"></span>
-          </div>
-          <span class="tabular" id="daily-pct" style="font-size:13px; font-weight:800; color:var(--emerald);">0%</span>
-        </div>
-        <div class="progress-track" style="margin-bottom:16px; height:6px;">
-          <div class="progress-fill" id="daily-bar" style="width:0%; background:linear-gradient(90deg, var(--emerald), var(--cyan));"></div>
-        </div>
-
-        <!-- Study Blocks -->
-        <div class="blocks-list" id="blocks-list"></div>
-      </section>
-
-      <!-- TAB 2: SUBJECTS & GRANULAR TRACKER -->
-      <section id="tab-subjects" class="tab-panel">
-        <header class="top-header">
-          <div>
-            <h2 class="page-title">과목·범위 트래커</h2>
-            <p class="page-subtitle">2026.11.24 공식 범위표 기준 · 칩을 탭해 세부 진도 체크</p>
-          </div>
-        </header>
-        <div class="subjects-grid" id="subjects-grid"></div>
-      </section>
-
-      <!-- TAB 3: FOCUS TIMER -->
-      <section id="tab-timer" class="tab-panel">
-        <header class="top-header">
-          <div>
-            <h2 class="page-title">집중 타이머</h2>
-            <p class="page-subtitle">화면 잠금·백그라운드에서도 오차 없는 타임스탬프 타이머</p>
-          </div>
-          <div class="badge tabular" style="background:var(--emerald-soft); color:var(--emerald); padding:6px 12px; font-size:12px;" id="today-focus-badge">
-            오늘 집중 0분
-          </div>
-        </header>
-
-        <div class="timer-layout">
-          <div class="card timer-card">
-            <div class="active-mission-banner" id="timer-mission-banner">
-              <div style="font-size:11px; font-weight:700; color:var(--accent); margin-bottom:2px;" id="timer-mission-subject">자유 집중 모드</div>
-              <div style="font-size:14px; font-weight:700;" id="timer-mission-text">일간 플랜에서 블록의 '타이머' 버튼을 누르면 미션이 자동 연동됩니다.</div>
-            </div>
-
-            <div class="timer-ring-wrap">
-              <svg class="timer-svg" viewBox="0 0 240 240">
-                <circle class="timer-ring-bg" cx="120" cy="120" r="106"></circle>
-                <circle class="timer-ring-fg" id="timer-ring-fg" cx="120" cy="120" r="106" stroke-dasharray="666.02" stroke-dashoffset="0"></circle>
-              </svg>
-              <div class="timer-display">
-                <div class="timer-digits tabular" id="timer-digits">120:00</div>
-                <div class="timer-status" id="timer-status">준비됨</div>
+          <!-- Hero Summary Cards -->
+          <div class="hero-grid">
+            <div class="card dday-card">
+              <div style="min-width:0;">
+                <div class="dday-label">기말고사 시작까지</div>
+                <div class="dday-main tabular" id="dday-countdown">D-7</div>
+                <div class="dday-sub tabular" id="dday-detail">12/14(월) 08:20 영어Ⅱ 시작</div>
+              </div>
+              <div style="flex-shrink:0;">
+                <div class="badge" style="background:var(--accent-soft); color:var(--accent);" id="dday-badge">준비 주간</div>
               </div>
             </div>
 
-            <div class="preset-row">
-              <button class="btn btn-secondary btn-sm" data-preset="120">120분 (2h 블록)</button>
-              <button class="btn btn-secondary btn-sm" data-preset="90">90분 (1.5h 블록)</button>
-              <button class="btn btn-secondary btn-sm" data-preset="60">60분 (1h 블록)</button>
-              <button class="btn btn-secondary btn-sm" data-preset="15" style="color:var(--amber);">15분 휴식 (릴스 금지)</button>
+            <div class="card overall-card">
+              <div class="overall-row">
+                <span style="font-size:13px; font-weight:700; color:var(--text-secondary);">전체 누적 진행률</span>
+                <span class="tabular" style="font-size:18px; font-weight:800; color:var(--accent);" id="overall-pct">0%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="overall-bar" style="width:0%;"></div>
+              </div>
+              <div class="overall-row" style="font-size:12px; color:var(--text-secondary);">
+                <span class="tabular" id="overall-hours">완료 0.0h / 총 0.0h</span>
+                <span class="tabular" id="overall-tasks">0 / 0 블록</span>
+              </div>
             </div>
+          </div>
 
-            <div class="timer-controls">
-              <button class="btn btn-primary" id="timer-start-btn" style="min-width:130px;">시작</button>
-              <button class="btn btn-secondary" id="timer-plus5-btn">+5분</button>
-              <button class="btn btn-secondary" id="timer-reset-btn">초기화</button>
+          <!-- Horizontal Date Pills -->
+          <div class="date-strip-wrap">
+            <div class="date-strip" id="date-strip"></div>
+          </div>
+
+          <!-- Fixed Routine Strip -->
+          <div class="routine-strip" id="routine-strip"></div>
+
+          <!-- Daily Progress Header -->
+          <div class="daily-header">
+            <div style="min-width:0;">
+              <strong id="selected-day-title" style="font-size:16px;">12/7 (월)</strong>
+              <span id="selected-day-sub" class="tabular" style="font-size:12.5px; color:var(--text-secondary); margin-left:8px;"></span>
             </div>
-
-            <button class="btn" id="timer-complete-mission-btn" style="display:none; width:100%; background:var(--emerald-soft); color:var(--emerald); border:1px solid rgba(16,185,129,0.35);">
-              현재 연동된 미션 완료 처리하기
-            </button>
+            <span class="tabular" id="daily-pct" style="font-size:13px; font-weight:800; color:var(--emerald); flex-shrink:0;">0%</span>
           </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: TIMETABLE & SYNC -->
-      <section id="tab-timetable" class="tab-panel">
-        <header class="top-header">
-          <div>
-            <h2 class="page-title">시간표·동기화</h2>
-            <p class="page-subtitle">2026.12.14~18 공식 시험 시간표 및 iPhone ↔ iPad 백업</p>
+          <div class="progress-track" style="margin-bottom:16px; height:6px;">
+            <div class="progress-fill" id="daily-bar" style="width:0%; background:linear-gradient(90deg, var(--emerald), var(--cyan));"></div>
           </div>
-        </header>
 
-        <div class="sync-grid">
-          <!-- Left Column: Official Timetable + Rules -->
-          <div style="display:flex; flex-direction:column; gap:16px;">
-            <div class="card">
-              <h3 style="margin:0 0 12px; font-size:16px; font-weight:800;">공식 기말고사 시간표 & 직전 작전</h3>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>날짜</th>
-                      <th>응시 과목 (시간)</th>
-                      <th>시험 후 직전 전략</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td class="tabular"><strong>12/14 (월)</strong></td>
-                      <td>1교시 <strong>영어Ⅱ</strong> (08:20~09:10)<br><span style="color:var(--amber); font-weight:700;">2교시 공강 80분</span><br>3교시 <strong>세계사</strong> (10:30~11:10)</td>
-                      <td>공강에 세계사 1장 최종 훑기 → 오후 미적분Ⅰ 3회독 8h 올인</td>
-                    </tr>
-                    <tr>
-                      <td class="tabular"><strong>12/15 (화)</strong></td>
-                      <td>1교시 <strong>미적분Ⅰ</strong> (08:20~09:10)</td>
-                      <td>09:10 종료 → 수 3연타 3회독 (경제 3.5h · 미영 3h · 화언 2.5h)</td>
-                    </tr>
-                    <tr>
-                      <td class="tabular"><strong>12/16 (수)</strong></td>
-                      <td>1교시 <strong>화법과 언어</strong> (08:20~09:10)<br>2교시 <strong>경제</strong> (09:30~10:10)<br>3교시 <strong>미디어 영어</strong> (10:30~11:10)</td>
-                      <td>11:10 종료 → 인공지능 기초 2·3회독 8h 단독 올인</td>
-                    </tr>
-                    <tr>
-                      <td class="tabular"><strong>12/17 (목)</strong></td>
-                      <td>1교시 <strong>인공지능 기초</strong> (08:20~09:00)</td>
-                      <td>09:00 종료 → 인문학과 윤리 2·3회독 9h 단독 올인</td>
-                    </tr>
-                    <tr>
-                      <td class="tabular"><strong>12/18 (금)</strong></td>
-                      <td>1교시 <strong>인문학과 윤리</strong> (08:20~09:00)</td>
-                      <td><strong style="color:var(--emerald);">09:00 기말고사 완전 종료!</strong></td>
-                    </tr>
-                  </tbody>
-                </table>
+          <!-- Study Blocks Grid -->
+          <div class="blocks-list" id="blocks-list"></div>
+        </section>
+
+        <!-- TAB 2: SUBJECTS & GRANULAR TRACKER -->
+        <section id="tab-subjects" class="tab-panel">
+          <header class="top-header">
+            <div class="header-left">
+              <button class="icon-btn reopen-sidebar-btn" data-action="reopen-sidebar" title="사이드바 열기" aria-label="사이드바 열기">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="13 9 16 12 13 15"/></svg>
+              </button>
+              <div>
+                <h2 class="page-title">과목·범위 트래커</h2>
+                <p class="page-subtitle">2026.11.24 공식 범위표 기준 · 칩을 탭해 세부 진도 체크</p>
+              </div>
+            </div>
+          </header>
+          <div class="subjects-grid" id="subjects-grid"></div>
+        </section>
+
+        <!-- TAB 3: FOCUS TIMER -->
+        <section id="tab-timer" class="tab-panel">
+          <header class="top-header">
+            <div class="header-left">
+              <button class="icon-btn reopen-sidebar-btn" data-action="reopen-sidebar" title="사이드바 열기" aria-label="사이드바 열기">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="13 9 16 12 13 15"/></svg>
+              </button>
+              <div>
+                <h2 class="page-title">집중 타이머</h2>
+                <p class="page-subtitle">화면 잠금·백그라운드에서도 오차 없는 타임스탬프 타이머</p>
+              </div>
+            </div>
+            <div class="badge tabular" style="background:var(--emerald-soft); color:var(--emerald); padding:6px 12px; font-size:12px;" id="today-focus-badge">
+              오늘 집중 0분
+            </div>
+          </header>
+
+          <div class="timer-layout">
+            <div class="card timer-card">
+              <div class="active-mission-banner">
+                <div style="font-size:11px; font-weight:700; color:var(--accent); margin-bottom:2px;" id="timer-mission-subject">자유 집중 모드</div>
+                <div style="font-size:14px; font-weight:700;" id="timer-mission-text">일간 플랜에서 블록의 '타이머' 버튼을 누르면 미션이 자동 연동됩니다.</div>
+              </div>
+
+              <div class="timer-ring-wrap">
+                <svg class="timer-svg" viewBox="0 0 236 236">
+                  <circle class="timer-ring-bg" cx="118" cy="118" r="104"></circle>
+                  <circle class="timer-ring-fg" id="timer-ring-fg" cx="118" cy="118" r="104" stroke-dasharray="653.45" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="timer-display">
+                  <div class="timer-digits tabular" id="timer-digits">120:00</div>
+                  <div class="timer-status" id="timer-status">준비됨</div>
+                </div>
+              </div>
+
+              <div class="preset-row">
+                <button class="btn btn-secondary btn-sm" data-preset="25">25분</button>
+                <button class="btn btn-secondary btn-sm" data-preset="50">50분</button>
+                <button class="btn btn-secondary btn-sm" data-preset="90">90분</button>
+                <button class="btn btn-secondary btn-sm" data-preset="120">120분</button>
+                <button class="btn btn-secondary btn-sm" data-preset="15" style="color:var(--amber);">15분 휴식</button>
+              </div>
+
+              <div class="timer-controls">
+                <button class="btn btn-primary" id="timer-start-btn" style="min-width:130px;">시작</button>
+                <button class="btn btn-secondary" id="timer-plus5-btn">+5분</button>
+                <button class="btn btn-secondary" id="timer-reset-btn">초기화</button>
+              </div>
+
+              <button class="btn" id="timer-complete-mission-btn" style="display:none; width:100%; background:var(--emerald-soft); color:var(--emerald); border:1px solid rgba(16,185,129,0.35);">
+                현재 연동된 미션 완료 처리하기
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: TIMETABLE & SYNC -->
+        <section id="tab-timetable" class="tab-panel">
+          <header class="top-header">
+            <div class="header-left">
+              <button class="icon-btn reopen-sidebar-btn" data-action="reopen-sidebar" title="사이드바 열기" aria-label="사이드바 열기">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="13 9 16 12 13 15"/></svg>
+              </button>
+              <div>
+                <h2 class="page-title">시간표·동기화</h2>
+                <p class="page-subtitle">2026.12.14~18 공식 시험 시간표 및 iPhone ↔ iPad 백업</p>
+              </div>
+            </div>
+          </header>
+
+          <div class="sync-grid">
+            <div style="display:flex; flex-direction:column; gap:16px; min-width:0;">
+              <div class="card">
+                <h3 style="margin:0 0 12px; font-size:16px; font-weight:800;">공식 기말고사 시간표 & 직전 작전</h3>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>날짜</th>
+                        <th>응시 과목 (시간·서답)</th>
+                        <th>종료</th>
+                        <th>시험 후 직전 전략</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="tabular"><strong>12/14 (월)</strong></td>
+                        <td>1교시 <strong>영어Ⅱ</strong> (08:20~09:10 · 서답5)<br><span style="color:var(--amber); font-weight:700;">2교시 공강 80분</span><br>3교시 <strong>세계사</strong> (10:30~11:10 · 객관)</td>
+                        <td class="tabular">11:10</td>
+                        <td>공강에 세계사 1장 최종 훑기 → 미적분Ⅰ 3회독 8h 올인</td>
+                      </tr>
+                      <tr>
+                        <td class="tabular"><strong>12/15 (화)</strong></td>
+                        <td>1교시 <strong>미적분Ⅰ</strong> (08:20~09:10 · 서답4)</td>
+                        <td class="tabular">09:10</td>
+                        <td>수 3연타 3회독: 경제 3.5h · 미영 3.0h · 화언 2.5h</td>
+                      </tr>
+                      <tr>
+                        <td class="tabular"><strong>12/16 (수)</strong></td>
+                        <td>1교시 <strong>화법과 언어</strong> (08:20~09:10 · 서답2)<br>2교시 <strong>경제</strong> (09:30~10:10 · 객관)<br>3교시 <strong>미디어 영어</strong> (10:30~11:10 · 서답2)</td>
+                        <td class="tabular">11:10</td>
+                        <td>인공지능 기초 2·3회독 8h 단독 올인 (서답3 집중)</td>
+                      </tr>
+                      <tr>
+                        <td class="tabular"><strong>12/17 (목)</strong></td>
+                        <td>1교시 <strong>인공지능 기초</strong> (08:20~09:00 · 서답3)</td>
+                        <td class="tabular">09:00</td>
+                        <td>인문학과 윤리 2·3회독 9h 단독 올인 (pp.188~199)</td>
+                      </tr>
+                      <tr>
+                        <td class="tabular"><strong>12/18 (금)</strong></td>
+                        <td>1교시 <strong>인문학과 윤리</strong> (08:20~09:00 · 객관)</td>
+                        <td class="tabular">09:00</td>
+                        <td><strong style="color:var(--emerald);">기말고사 완전 종료!</strong></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3 style="margin:0 0 10px; font-size:16px; font-weight:800;">완주를 위한 4대 절대 규칙</h3>
+                <ul class="rules-list">
+                  <li><strong>평일 00:30 종료 · 00:50 소등:</strong> 06:50 기상 기준 6시간 숙면을 사수해야 학교 자습 2시간에 졸지 않습니다.</li>
+                  <li><strong>15분 휴식 중 숏폼·릴스 금지:</strong> 도파민 피로 방지를 위해 스트레칭·물 마시기·눈 감기만 허용합니다.</li>
+                  <li><strong>학원 40분 전 출발 고정:</strong> 토요일 13:20, 일요일 12:20 출발로 이동 스트레스와 시간 누수를 차단합니다.</li>
+                  <li><strong>월요일 2교시 공강 답 맞추기 금지:</strong> 1교시 영어Ⅱ 직후 80분은 오직 3교시 세계사 연표·조약 암기에만 씁니다.</li>
+                </ul>
               </div>
             </div>
 
-            <div class="card">
-              <h3 style="margin:0 0 10px; font-size:16px; font-weight:800;">완주를 위한 4대 절대 규칙</h3>
-              <ul class="rules-list">
-                <li><strong>평일 00:30 종료 · 00:50 소등:</strong> 06:50 기상 기준 6시간 숙면을 사수해야 학교 자습 2시간에 졸지 않습니다.</li>
-                <li><strong>15분 휴식 중 숏폼·릴스 금지:</strong> 도파민 피로 방지를 위해 스트레칭·물 마시기·눈 감기만 허용합니다.</li>
-                <li><strong>학원 40분 전 출발 고정:</strong> 토요일 13:20, 일요일 12:20 출발로 이동 스트레스와 시간 누수를 차단합니다.</li>
-                <li><strong>월요일 2교시 공강 답 맞추기 금지:</strong> 1교시 영어Ⅱ 직후 80분은 오직 3교시 세계사 연표·조약 암기에만 씁니다.</li>
-              </ul>
-            </div>
-          </div>
+            <div style="display:flex; flex-direction:column; gap:16px; min-width:0;">
+              <div class="card">
+                <h3 style="margin:0 0 6px; font-size:16px; font-weight:800;">iPhone ↔ iPad 데이터 동기화</h3>
+                <p style="margin:0 0 12px; font-size:12.5px; color:var(--text-secondary);">
+                  진도 데이터를 JSON으로 복사하거나 파일로 저장해 다른 기기에서 그대로 이어서 관리할 수 있습니다.
+                </p>
 
-          <!-- Right Column: iPhone <-> iPad Sync + Reset -->
-          <div style="display:flex; flex-direction:column; gap:16px;">
-            <div class="card">
-              <h3 style="margin:0 0 6px; font-size:16px; font-weight:800;">iPhone ↔ iPad 데이터 동기화</h3>
-              <p style="margin:0 0 12px; font-size:12.5px; color:var(--text-secondary);">
-                진도 데이터를 JSON으로 복사하거나 파일로 저장해 다른 기기에서 그대로 이어서 관리할 수 있습니다.
-              </p>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                  <button class="btn btn-primary btn-sm" id="export-copy-btn">데이터 복사</button>
+                  <button class="btn btn-secondary btn-sm" id="export-file-btn">.json 파일 저장</button>
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    .json 불러오기
+                    <input type="file" id="import-file-input" accept=".json,application/json" style="display:none;" />
+                  </label>
+                </div>
 
-              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-                <button class="btn btn-primary btn-sm" id="export-copy-btn">데이터 복사</button>
-                <button class="btn btn-secondary btn-sm" id="export-file-btn">.json 파일 저장</button>
-                <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
-                  .json 파일 불러오기
-                  <input type="file" id="import-file-input" accept=".json,application/json" style="display:none;" />
-                </label>
+                <textarea id="sync-textarea" class="sync-textarea" placeholder="다른 기기에서 복사한 JSON 데이터를 여기에 붙여넣고 '텍스트 불러오기'를 누르세요."></textarea>
+                <button class="btn btn-secondary" id="import-text-btn" style="width:100%;">텍스트에서 데이터 불러오기</button>
               </div>
 
-              <textarea id="sync-textarea" class="sync-textarea" placeholder="다른 기기에서 복사한 JSON 데이터를 여기에 붙여넣고 '텍스트 불러오기'를 누르세요."></textarea>
-              <button class="btn btn-secondary" id="import-text-btn" style="width:100%;">텍스트에서 데이터 불러오기</button>
-            </div>
-
-            <div class="card" style="border-color:rgba(244,63,94,0.22);">
-              <h3 style="margin:0 0 6px; font-size:15px; font-weight:800; color:var(--rose);">데이터 초기화</h3>
-              <p style="margin:0 0 12px; font-size:12.5px; color:var(--text-secondary);">
-                모든 체크 상태, 메모, 커스텀 일정, 타이머 기록을 초기 상태로 되돌립니다.
-              </p>
-              <button class="btn btn-danger" id="reset-all-btn" style="width:100%;">전체 데이터 초기화</button>
+              <div class="card" style="border-color:rgba(244,63,94,0.22);">
+                <h3 style="margin:0 0 6px; font-size:15px; font-weight:800; color:var(--rose);">데이터 초기화</h3>
+                <p style="margin:0 0 12px; font-size:12.5px; color:var(--text-secondary);">
+                  모든 체크 상태, 메모, 커스텀 일정, 타이머 기록을 초기 상태로 되돌립니다.
+                </p>
+                <button class="btn btn-danger" id="reset-all-btn" style="width:100%;">전체 데이터 초기화</button>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+      </div>
     </main>
 
-    <!-- ==================== iPhone Floating Bottom Tab Bar ==================== -->
-    <nav class="bottom-nav" id="bottom-nav">
+    <!-- ==================== Fixed Bottom Tab Bar (iPhone / Split View) ==================== -->
+    <nav class="bottom-nav" aria-label="하단 메뉴">
       <button class="bottom-nav-btn active" data-tab="daily">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>일간</span>
@@ -1342,7 +1473,7 @@
     </nav>
   </div>
 
-  <!-- ==================== Custom Modal (No native alert/confirm) ==================== -->
+  <!-- ==================== Custom Modal ==================== -->
   <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box" id="modal-box"></div>
   </div>
@@ -1352,9 +1483,9 @@
       'use strict';
 
       /* ========================================================================
-         1. STATIC MASTER DATA (Exact 2026.11.24 Official Scope & Schedule)
+         1. MASTER DATA (2026.11.24 Official Scope & Schedule)
          ======================================================================== */
-      const STORAGE_KEY = 'daeyoung_2026_final_v1';
+      const STORAGE_KEY = 'daeyoung_2026_final_v2';
       const EXAM_START_ISO = '2026-12-14T08:20:00+09:00';
 
       const SUBJECT_COLORS = {
@@ -1367,8 +1498,7 @@
         '인공지능 기초': { color: '#6366F1', bg: 'rgba(99, 102, 241, 0.16)' },
         '인문학과 윤리': { color: '#F97316', bg: 'rgba(249, 115, 22, 0.16)' },
         '미디어 영어 · 세계사': { color: '#06B6D4', bg: 'rgba(6, 182, 212, 0.16)' },
-        '미디어 영어 · 화법과 언어': { color: '#EC4899', bg: 'rgba(236, 72, 153, 0.16)' },
-        '기말고사 완료': { color: '#10B981', bg: 'rgba(16, 185, 129, 0.16)' }
+        '미디어 영어 · 화법과 언어': { color: '#EC4899', bg: 'rgba(236, 72, 153, 0.16)' }
       };
 
       const SUBJECTS_DATA = [
@@ -1531,7 +1661,7 @@
 
       const SCHEDULE_DATA = [
         {
-          date: '2026-12-07', shortDate: '12/7', day: '월', phase: 'prep', targetHours: 8.0,
+          date: '2026-12-07', shortDate: '12/7', day: '월', phase: 'prep',
           fixed: ['06:50 준비 · 학교 07:50~14:40', '알바 15:00~17:00', '저녁 17:00~18:00', '취침 00:50'],
           blocks: [
             { id: 'd07_1', time: '학교 자습', hours: 2.0, mins: 120, subject: '미적분Ⅰ', round: '1회독 · 학교 자습', mission: 'pp.78~98 (21p) + 보충 문제' },
@@ -1541,7 +1671,7 @@
           ]
         },
         {
-          date: '2026-12-08', shortDate: '12/8', day: '화', phase: 'prep', targetHours: 8.0,
+          date: '2026-12-08', shortDate: '12/8', day: '화', phase: 'prep',
           fixed: ['06:50 준비 · 학교 07:50~14:40', '국어학원 15:00~17:00', '저녁 17:00~18:00', '취침 00:50'],
           blocks: [
             { id: 'd08_1', time: '학교 자습', hours: 2.0, mins: 120, subject: '미적분Ⅰ', round: '1회독 · 학교 자습', mission: 'pp.99~118 (20p) + 보충 문제' },
@@ -1551,102 +1681,105 @@
           ]
         },
         {
-          date: '2026-12-09', shortDate: '12/9', day: '수', phase: 'prep', targetHours: 7.0,
+          date: '2026-12-09', shortDate: '12/9', day: '수', phase: 'prep',
           fixed: ['06:50 준비 · 학교 07:50~15:40', '알바 16:00~18:00', '저녁 18:00~19:00', '취침 00:50'],
           blocks: [
             { id: 'd09_1', time: '학교 자습', hours: 2.0, mins: 120, subject: '미적분Ⅰ', round: '1회독 · 학교 자습', mission: 'pp.119~138 (20p) + 보충 문제' },
             { id: 'd09_2', time: '19:00~21:00', hours: 2.0, mins: 120, subject: '영어Ⅱ', round: '1회독 ②', mission: '4과 핵심 요약(1.0h) + 학습자료 1~3지문(1.0h) 분석·암기' },
-            { id: 'd09_3', time: '21:15~22:45', hours: 1.5, mins: 90, subject: '경제', round: '1회독 ③', mission: 'pp.169~193 (25p) + 학습자료 (✅ 경제 1회독 끝)' },
-            { id: 'd09_4', time: '23:00~00:30', hours: 1.5, mins: 90, subject: '인문학과 윤리', round: '1회독 ②', mission: '학습지 13~16번(4장) + pp.93~121, pp.188~199 (12p) (✅ 인윤 1회독 끝)' }
+            { id: 'd09_3', time: '21:15~22:45', hours: 1.5, mins: 90, subject: '경제', round: '1회독 ③ 완료', mission: 'pp.169~193 (25p) + 학습자료 (경제 1회독 끝)' },
+            { id: 'd09_4', time: '23:00~00:30', hours: 1.5, mins: 90, subject: '인문학과 윤리', round: '1회독 ② 완료', mission: '학습지 13~16번(4장) + pp.93~121, pp.188~199 (12p 누락 주의)' }
           ]
         },
         {
-          date: '2026-12-10', shortDate: '12/10', day: '목', phase: 'prep', targetHours: 7.0,
+          date: '2026-12-10', shortDate: '12/10', day: '목', phase: 'prep',
           fixed: ['06:50 준비 · 학교 07:50~15:40', '국어학원 16:00~18:00', '저녁 18:00~19:00', '취침 00:50'],
           blocks: [
-            { id: 'd10_1', time: '학교 자습', hours: 2.0, mins: 120, subject: '미적분Ⅰ', round: '1회독 · 학교 자습', mission: 'pp.139~158 (20p) + 보충 문제 (✅ 미적분 1회독 끝)' },
-            { id: 'd10_2', time: '19:00~21:00', hours: 2.0, mins: 120, subject: '영어Ⅱ', round: '1회독 ③', mission: '학습자료 4~9지문(6지문) 분석·서답형 문장 정리 (✅ 영Ⅱ 1회독 끝)' },
-            { id: 'd10_3', time: '21:15~22:45', hours: 1.5, mins: 90, subject: '화법과 언어', round: '1회독', mission: '화·목 학원 복습 + 시조 11개 번호(11~14, 17~18, 21~24, 26번) 완성 (✅ 화언 1회독 끝)' },
+            { id: 'd10_1', time: '학교 자습', hours: 2.0, mins: 120, subject: '미적분Ⅰ', round: '1회독 완료 · 학교 자습', mission: 'pp.139~158 (20p) + 보충 문제 (미적분 1회독 끝)' },
+            { id: 'd10_2', time: '19:00~21:00', hours: 2.0, mins: 120, subject: '영어Ⅱ', round: '1회독 ③ 완료', mission: '학습자료 4~9지문(6지문) 분석·서답형 문장 정리' },
+            { id: 'd10_3', time: '21:15~22:45', hours: 1.5, mins: 90, subject: '화법과 언어', round: '1회독 완료', mission: '화·목 학원 복습 + 시조 11개 번호(11~14, 17~18, 21~24, 26번) 완성' },
             { id: 'd10_4', time: '23:00~00:30', hours: 1.5, mins: 90, subject: '세계사', round: '1회독 ②', mission: 'pp.89~115 (27p) 연표·핵심 키워드 정리' }
           ]
         },
         {
-          date: '2026-12-11', shortDate: '12/11', day: '금', phase: 'prep', targetHours: 8.0,
+          date: '2026-12-11', shortDate: '12/11', day: '금', phase: 'prep',
           fixed: ['06:50 준비 · 학교 07:50~14:40', '알바 15:00~17:00', '저녁 17:00~18:00', '취침 00:50'],
           blocks: [
-            { id: 'd11_1', time: '학교 자습', hours: 2.0, mins: 120, subject: '미적분Ⅰ', round: '2회독 · 학교 자습', mission: '월~목 오답 재풀이 + 서답형 4문항 점검 (✅ 미적분 2회독 끝)' },
+            { id: 'd11_1', time: '학교 자습', hours: 2.0, mins: 120, subject: '미적분Ⅰ', round: '2회독 완료 · 학교 자습', mission: '월~목 오답 재풀이 + 서답형 4문항 점검' },
             { id: 'd11_2', time: '18:00~20:00', hours: 2.0, mins: 120, subject: '미디어 영어', round: '1회독 ①', mission: '교과서 1~3과 전체 본문·학습자료 총정리' },
             { id: 'd11_3', time: '20:15~22:15', hours: 2.0, mins: 120, subject: '미디어 영어', round: '1회독 ②', mission: '교과서 4과(0.5h) + 학습자료 1~4지문(1.5h) 분석·어휘' },
-            { id: 'd11_4', time: '22:30~00:30', hours: 2.0, mins: 120, subject: '인공지능 기초', round: '1회독 ②', mission: 'pp.88~125 (38p) + 학습자료 정리 (✅ AI 기초 1회독 끝)' }
+            { id: 'd11_4', time: '22:30~00:30', hours: 2.0, mins: 120, subject: '인공지능 기초', round: '1회독 ② 완료', mission: 'pp.88~125 (38p) + 학습자료 정리 (pp.56~87 제외)' }
           ]
         },
         {
-          date: '2026-12-12', shortDate: '12/12', day: '토', phase: 'prep', targetHours: 7.0,
-          fixed: ['07:00 기상', '점심 11:45~12:20', '🚌 13:20 학원 출발(40분 전)', '영어학원 14:00~18:00', '수학학원 18:00~22:00'],
+          date: '2026-12-12', shortDate: '12/12', day: '토', phase: 'prep',
+          fixed: ['07:00 기상', '점심 11:45~12:20', '🚌 13:20 학원 출발 (40분 전)', '영어학원 14:00~18:00', '수학학원 18:00~22:00', '취침 00:50'],
           blocks: [
-            { id: 'd12_1', time: '07:30~09:30', hours: 2.0, mins: 120, subject: '미디어 영어 · 세계사', round: '1회독 ③', mission: '[미영] 학습자료 5~6지문(1.0h) + [세계사] pp.116~133·자료(1.0h) (✅ 전 8과목 1회독 100% 종결)' },
-            { id: 'd12_2', time: '09:45~11:45', hours: 2.0, mins: 120, subject: '영어Ⅱ', round: '2회독 ① (3과 집중)', mission: '3과 세부 내용·문단 논리·함축 의미 정밀 재점검(1.0h) + 4과(0.25h)·자료 1~4지문(0.75h)' },
-            { id: 'd12_3', time: '12:20~13:20', hours: 1.0, mins: 60, subject: '영어Ⅱ', round: '2회독 ②', mission: '학습자료 5~9지문 + 서답형 5문항 백지 영작 점검 (✅ 영Ⅱ 2회독 끝)' },
-            { id: 'd12_4', time: '22:30~00:30', hours: 2.0, mins: 120, subject: '경제', round: '2회독', mission: '전 범위(92p) 그래프·계산 오답 및 선지 판별 총정리 (✅ 경제 2회독 끝)' }
+            { id: 'd12_1', time: '07:30~09:30', hours: 2.0, mins: 120, subject: '미디어 영어 · 세계사', round: '전 과목 1회독 종결', mission: '미영 학습자료 5~6지문(1h) + 세계사 pp.116~133·자료(1h)' },
+            { id: 'd12_2', time: '09:45~11:45', hours: 2.0, mins: 120, subject: '영어Ⅱ', round: '2회독 ① (3과 집중)', mission: '3과 세부 내용·문단 논리·함축 의미 정밀 재점검(1h) + 4과(0.25h)·자료 1~4지문(0.75h)' },
+            { id: 'd12_3', time: '12:20~13:20', hours: 1.0, mins: 60, subject: '영어Ⅱ', round: '2회독 ② 완료', mission: '학습자료 5~9지문 + 서답형 5문항 백지 영작 점검' },
+            { id: 'd12_4', time: '22:30~00:30', hours: 2.0, mins: 120, subject: '경제', round: '2회독 완료', mission: '전 범위(92p) 그래프·계산 오답 및 선지 판별 총정리' }
           ]
         },
         {
-          date: '2026-12-13', shortDate: '12/13', day: '일', phase: 'prep', targetHours: 10.25,
-          fixed: ['07:00 기상', '점심 11:45~12:20', '🚌 12:20 학원 출발(40분 전)', '영어 직보 13:00~17:00', '저녁 17:00~17:45'],
+          date: '2026-12-13', shortDate: '12/13', day: '일', phase: 'prep',
+          fixed: ['07:00 기상', '점심 11:45~12:20', '🚌 12:20 학원 출발 (40분 전)', '영어 직보 13:00~17:00', '저녁 17:00~17:45', '취침 00:50'],
           blocks: [
-            { id: 'd13_1', time: '07:30~09:30', hours: 2.0, mins: 120, subject: '미디어 영어 · 화법과 언어', round: '2회독', mission: '[미영] 1~4과·6지문·서답형 2문항(1.25h) + [화언] 46p·시조 11개·서답형 2문항(0.75h) (✅ 수 3연타 2회독 끝)' },
-            { id: 'd13_2', time: '09:45~11:45', hours: 2.0, mins: 120, subject: '세계사', round: '2회독', mission: '전 범위(82p) 연표 백지 인출·사건 인과 선지 비교 (✅ 세계사 2회독 끝)' },
-            { id: 'd13_3', time: '17:45~19:45', hours: 2.0, mins: 120, subject: '영어Ⅱ', round: '3회독 올인 ①', mission: '직보 오답 복습 + 3과 세부 내용·지칭·일치 불일치 최종 검증(1.0h) + 4과·자료 핵심(1.0h)' },
-            { id: 'd13_4', time: '20:00~22:00', hours: 2.0, mins: 120, subject: '영어Ⅱ', round: '3회독 올인 ②', mission: '서답형 5문항 백지 완벽 암기 + 빈칸·어법 최종 점검' },
-            { id: 'd13_5', time: '22:15~00:30', hours: 2.25, mins: 135, subject: '세계사', round: '3회독 올인', mission: '헷갈리는 연표·사건 비교·선지 함정 최종 암기 (00:50 취침)' }
+            { id: 'd13_1', time: '07:30~09:30', hours: 2.0, mins: 120, subject: '미디어 영어 · 화법과 언어', round: '수 3연타 2회독 끝', mission: '미영 1~4과·6지문·서답2(1.25h) + 화언 46p·시조 11개·서답2(0.75h)' },
+            { id: 'd13_2', time: '09:45~11:45', hours: 2.0, mins: 120, subject: '세계사', round: '2회독 완료', mission: '전 범위(82p) 연표 백지 인출·사건 인과 선지 비교' },
+            { id: 'd13_3', time: '17:45~19:45', hours: 2.0, mins: 120, subject: '영어Ⅱ', round: '월 1교시 3회독 올인 ①', mission: '직보 오답 복습 + 3과 세부 내용·지칭·일치 불일치 최종 검증(1h) + 4과·자료 핵심(1h)' },
+            { id: 'd13_4', time: '20:00~22:00', hours: 2.0, mins: 120, subject: '영어Ⅱ', round: '월 1교시 3회독 올인 ②', mission: '서답형 5문항 백지 완벽 암기 + 빈칸·어법 최종 점검' },
+            { id: 'd13_5', time: '22:15~00:30', hours: 2.25, mins: 135, subject: '세계사', round: '월 3교시 3회독 올인', mission: '헷갈리는 연표·사건 비교·선지 함정 최종 암기' }
           ]
         },
         // EXAM WEEK
         {
-          date: '2026-12-14', shortDate: '12/14', day: '월', phase: 'exam', targetHours: 9.33,
-          fixed: ['📝 1교시 영어Ⅱ (08:20~09:10)', '⚡ 2교시 공강 (09:10~10:30 · 80분)', '📝 3교시 세계사 (10:30~11:10)'],
+          date: '2026-12-14', shortDate: '12/14', day: '월', phase: 'exam',
+          fixed: ['📝 1교시 영어Ⅱ (08:20~09:10)', '⚡ 2교시 공강 80분 (09:10~10:30)', '📝 3교시 세계사 (10:30~11:10)', '종료 11:10'],
           blocks: [
-            { id: 'd14_1', time: '09:10~10:30', hours: 1.33, mins: 80, subject: '세계사', round: '공강 직전', mission: '2교시 공강 80분: 헷갈리는 연표·인물·조약 최종 훑기 (답 맞추기 금지)' },
-            { id: 'd14_2', time: '14:00~18:00', hours: 4.0, mins: 240, subject: '미적분Ⅰ', round: '3회독 ①', mission: '전 범위(pp.78~158) 보충문제·핵심 유형 실전 풀이' },
-            { id: 'd14_3', time: '19:00~23:00', hours: 4.0, mins: 240, subject: '미적분Ⅰ', round: '3회독 ②', mission: '오답 재검토 + 서답형 4문항 풀이 과정 완벽 정리' }
+            { id: 'd14_1', time: '09:10~10:30', hours: 1.3, mins: 80, subject: '세계사', round: '2교시 공강 80분', mission: '일요일 체크한 헷갈리는 연표·인물·조약 1장 반복 (영어 답 맞추기 금지!)' },
+            { id: 'd14_2', time: '13:30~16:00', hours: 2.5, mins: 150, subject: '미적분Ⅰ', round: '화 1교시 3회독 올인 ①', mission: 'pp.78~118 핵심 유형·오답 재풀이' },
+            { id: 'd14_3', time: '16:15~18:45', hours: 2.5, mins: 150, subject: '미적분Ⅰ', round: '화 1교시 3회독 올인 ②', mission: 'pp.119~158 + 보충 문제 집중 풀이' },
+            { id: 'd14_4', time: '19:45~22:45', hours: 3.0, mins: 180, subject: '미적분Ⅰ', round: '화 1교시 3회독 올인 ③', mission: '서답형 4문항 풀이 과정 점검 + 실전 시간 재고 풀기' }
           ]
         },
         {
-          date: '2026-12-15', shortDate: '12/15', day: '화', phase: 'exam', targetHours: 9.0,
-          fixed: ['📝 1교시 미적분Ⅰ (08:20~09:10)', '09:10 시험 종료 · 수요일 3연타 대비'],
+          date: '2026-12-15', shortDate: '12/15', day: '화', phase: 'exam',
+          fixed: ['📝 1교시 미적분Ⅰ (08:20~09:10)', '종료 09:10', '수요일 3연타 방어전'],
           blocks: [
-            { id: 'd15_1', time: '13:00~16:30', hours: 3.5, mins: 210, subject: '경제', round: '3회독 올인', mission: '그래프·계산 오답 최종 점검 + 전 범위 선지 판별' },
-            { id: 'd15_2', time: '17:30~20:30', hours: 3.0, mins: 180, subject: '미디어 영어', round: '3회독 올인', mission: '1~4과 핵심 + 학습자료 6지문 + 서답형 2문항 최종 암기' },
-            { id: 'd15_3', time: '21:00~23:30', hours: 2.5, mins: 150, subject: '화법과 언어', round: '3회독 올인', mission: '교과서 46p 핵심 + 시조 11개 번호 + 서답형 2문항 최종 점검' }
+            { id: 'd15_1', time: '11:00~14:30', hours: 3.5, mins: 210, subject: '경제', round: '수 2교시 3회독 올인', mission: '그래프·계산 오답 집중 + 전 범위 92p 선지 함정 점검' },
+            { id: 'd15_2', time: '15:00~18:00', hours: 3.0, mins: 180, subject: '미디어 영어', round: '수 3교시 3회독 올인', mission: '1~4과 핵심 + 학습자료 6지문 + 서답형 2문항 영작 최종 점검' },
+            { id: 'd15_3', time: '19:00~21:30', hours: 2.5, mins: 150, subject: '화법과 언어', round: '수 1교시 3회독 올인', mission: '교과서 46p 오답 + 시조 11개 번호 + 서답형 2문항 최종 암기' }
           ]
         },
         {
-          date: '2026-12-16', shortDate: '12/16', day: '수', phase: 'exam', targetHours: 8.0,
-          fixed: ['📝 1교시 화법과 언어 (08:20~09:10)', '📝 2교시 경제 (09:30~10:10)', '📝 3교시 미디어 영어 (10:30~11:10)'],
+          date: '2026-12-16', shortDate: '12/16', day: '수', phase: 'exam',
+          fixed: ['📝 1교시 화언 (08:20~09:10)', '📝 2교시 경제 (09:30~10:10)', '📝 3교시 미영 (10:30~11:10)', '종료 11:10'],
           blocks: [
-            { id: 'd16_1', time: '14:00~18:00', hours: 4.0, mins: 240, subject: '인공지능 기초', round: '2회독', mission: 'pp.14~55, 88~125 (80p) + 학습자료 개념 정밀 재정리' },
-            { id: 'd16_2', time: '19:00~23:00', hours: 4.0, mins: 240, subject: '인공지능 기초', round: '3회독 올인', mission: '서답형 3문항 대비 원리·용어 백지 인출 및 실전 최종 정리' }
+            { id: 'd16_1', time: '13:30~16:30', hours: 3.0, mins: 180, subject: '인공지능 기초', round: '목 1교시 2회독 ①', mission: 'pp.14~55 전체 2회독 + 학습자료 핵심 원리 정리' },
+            { id: 'd16_2', time: '16:45~19:45', hours: 3.0, mins: 180, subject: '인공지능 기초', round: '목 1교시 2회독 ②', mission: 'pp.88~125 전체 2회독 + 서답형 3문항 용어·알고리즘 기술 연습' },
+            { id: 'd16_3', time: '20:30~22:30', hours: 2.0, mins: 120, subject: '인공지능 기초', round: '목 1교시 3회독 올인', mission: '전 범위 취약 개념 백지 인출 및 최종 암기' }
           ]
         },
         {
-          date: '2026-12-17', shortDate: '12/17', day: '목', phase: 'exam', targetHours: 9.0,
-          fixed: ['📝 1교시 인공지능 기초 (08:20~09:00)', '09:00 시험 종료 · 인윤 단독 올인'],
+          date: '2026-12-17', shortDate: '12/17', day: '목', phase: 'exam',
+          fixed: ['📝 1교시 인공지능 기초 (08:20~09:00)', '종료 09:00', '금요일 인윤 단독 올인'],
           blocks: [
-            { id: 'd17_1', time: '11:00~15:30', hours: 4.5, mins: 270, subject: '인문학과 윤리', round: '2회독', mission: '학습지 1~16번 전체 + pp.12~121 정밀 복습' },
-            { id: 'd17_2', time: '17:00~21:30', hours: 4.5, mins: 270, subject: '인문학과 윤리', round: '3회독 올인', mission: 'pp.188~199 (12p) 집중 암기 + 100% 객관식 선지 함정 최종 점검' }
+            { id: 'd17_1', time: '10:30~13:30', hours: 3.0, mins: 180, subject: '인문학과 윤리', round: '금 1교시 2회독 ①', mission: '학습지 1~8번 + 교과서 전반부 고속 2회독' },
+            { id: 'd17_2', time: '14:30~17:30', hours: 3.0, mins: 180, subject: '인문학과 윤리', round: '금 1교시 2회독 ②', mission: '학습지 9~16번 + 교과서 후반부 & pp.188~199 (12p) 집중 점검' },
+            { id: 'd17_3', time: '18:30~21:30', hours: 3.0, mins: 180, subject: '인문학과 윤리', round: '금 1교시 3회독 올인', mission: '100% 객관식 사상가 비교표·선지 함정 최종 암기' }
           ]
         },
         {
-          date: '2026-12-18', shortDate: '12/18', day: '금', phase: 'exam', targetHours: 0,
-          fixed: ['📝 1교시 인문학과 윤리 (08:20~09:00)', '🎉 09:00 기말고사 완전 종료'],
+          date: '2026-12-18', shortDate: '12/18', day: '금', phase: 'exam',
+          fixed: ['📝 1교시 인문학과 윤리 (08:20~09:00)', '🎉 09:00 기말고사 완전 종료!'],
           blocks: [
-            { id: 'd18_1', time: '09:00~', hours: 0, mins: 0, subject: '기말고사 완료', round: '완료', mission: '2026학년도 2학기 기말고사 전 과목 완료! 수고했습니다.' }
+            { id: 'd18_1', time: '07:50~08:15', hours: 0.4, mins: 25, subject: '인문학과 윤리', round: '직전 25분 훑기', mission: '헷갈리는 사상가 키워드 & pp.188~199 최종 확인' }
           ]
         }
       ];
 
       /* ========================================================================
-         2. STATE MANAGEMENT & SAFE LOCALSTORAGE
+         2. STATE MANAGEMENT
          ======================================================================== */
       function buildDefaultState() {
         const units = {};
@@ -1657,11 +1790,12 @@
         });
         return {
           theme: 'dark',
+          sidebarCollapsed: false,
           completedBlocks: {},
           memos: {},
-          customBlocks: {}, // { '2026-12-07': [ ... ] }
+          customBlocks: {},
           checkedUnits: units,
-          focusMinutesByDate: {} // { '2026-12-07': 45 }
+          focusMinutesByDate: {}
         };
       }
 
@@ -1673,6 +1807,7 @@
           const def = buildDefaultState();
           return {
             theme: parsed.theme === 'light' ? 'light' : 'dark',
+            sidebarCollapsed: !!parsed.sidebarCollapsed,
             completedBlocks: parsed.completedBlocks || {},
             memos: parsed.memos || {},
             customBlocks: parsed.customBlocks || {},
@@ -1687,23 +1822,15 @@
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          // Silently ignore quota or private-mode errors
-        }
+        } catch (e) {}
       }
 
       let state = loadState();
-      let activeTab = 'daily';
 
-      // Auto-select today's date if within 12/7~12/18, else default to 2026-12-07
       function getInitialDate() {
         const now = new Date();
-        const yyyy = now.getFullYear();
-        const mm = String(now.getMonth() + 1).padStart(2, '0');
-        const dd = String(now.getDate()).padStart(2, '0');
-        const todayStr = `${yyyy}-${mm}-${dd}`;
-        const exists = SCHEDULE_DATA.some(d => d.date === todayStr);
-        return exists ? todayStr : '2026-12-07';
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        return SCHEDULE_DATA.some(d => d.date === todayStr) ? todayStr : '2026-12-07';
       }
       let selectedDate = getInitialDate();
 
@@ -1726,16 +1853,14 @@
         modalBox.innerHTML = html;
         modalBackdrop.classList.add('open');
       }
-
       function closeModal() {
         modalBackdrop.classList.remove('open');
       }
-
       modalBackdrop.addEventListener('click', (e) => {
         if (e.target === modalBackdrop) closeModal();
       });
 
-      // Lightweight Canvas Confetti
+      // Lightweight Confetti
       const confettiCanvas = document.getElementById('confetti-canvas');
       const confettiCtx = confettiCanvas.getContext('2d');
       let particles = [];
@@ -1752,14 +1877,13 @@
         const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#A855F7', '#06B6D4'];
         const cx = originX || window.innerWidth / 2;
         const cy = originY || window.innerHeight / 2;
-        for (let i = 0; i < 28; i++) {
+        for (let i = 0; i < 24; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 2.5 + Math.random() * 5.5;
+          const speed = 2.5 + Math.random() * 5;
           particles.push({
-            x: cx,
-            y: cy,
+            x: cx, y: cy,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 2.5,
+            vy: Math.sin(angle) * speed - 2.2,
             size: 4 + Math.random() * 4,
             color: colors[Math.floor(Math.random() * colors.length)],
             alpha: 1,
@@ -1776,7 +1900,7 @@
           p.x += p.vx;
           p.y += p.vy;
           p.vy += 0.18;
-          p.alpha -= 0.022;
+          p.alpha -= 0.024;
           p.rot += p.vrot;
           confettiCtx.save();
           confettiCtx.globalAlpha = Math.max(0, p.alpha);
@@ -1787,11 +1911,8 @@
           confettiCtx.restore();
         });
         particles = particles.filter(p => p.alpha > 0);
-        if (particles.length > 0) {
-          confettiRaf = requestAnimationFrame(animateConfetti);
-        } else {
-          confettiRaf = null;
-        }
+        if (particles.length > 0) confettiRaf = requestAnimationFrame(animateConfetti);
+        else confettiRaf = null;
       }
 
       // Web Audio API Soft Chime
@@ -1802,9 +1923,7 @@
             const Ctx = window.AudioContext || window.webkitAudioContext;
             if (Ctx) audioCtx = new Ctx();
           }
-          if (audioCtx && audioCtx.state === 'suspended') {
-            audioCtx.resume();
-          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         } catch (e) {}
       }
 
@@ -1852,12 +1971,32 @@
       }
 
       /* ========================================================================
-         4. THEME & NAVIGATION
+         4. THEME, SIDEBAR COLLAPSE & NAVIGATION
          ======================================================================== */
+      const appShell = document.getElementById('app-shell');
+
+      function applySidebarState() {
+        appShell.classList.toggle('sidebar-collapsed', !!state.sidebarCollapsed);
+      }
+
+      document.getElementById('collapse-sidebar-btn').addEventListener('click', () => {
+        state.sidebarCollapsed = true;
+        saveState();
+        applySidebarState();
+      });
+
+      document.querySelectorAll('[data-action="reopen-sidebar"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sidebarCollapsed = false;
+          saveState();
+          applySidebarState();
+        });
+      });
+
       function applyTheme() {
         document.documentElement.setAttribute('data-theme', state.theme);
         const meta = document.getElementById('theme-color-meta');
-        if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0A0C10' : '#F3F5F9');
+        if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0B0E14' : '#F3F5F9');
         const label = document.getElementById('sidebar-theme-label');
         if (label) label.textContent = state.theme === 'dark' ? '라이트 모드 전환' : '다크 모드 전환';
       }
@@ -1872,7 +2011,6 @@
       document.getElementById('mobile-theme-btn').addEventListener('click', toggleTheme);
 
       function switchTab(tabName) {
-        activeTab = tabName;
         document.querySelectorAll('.tab-panel').forEach(p => {
           p.classList.toggle('active', p.id === `tab-${tabName}`);
         });
@@ -1889,11 +2027,10 @@
       });
 
       /* ========================================================================
-         5. D-DAY COUNTDOWN & STATS HELPERS
+         5. D-DAY COUNTDOWN & STATS
          ======================================================================== */
       function getDayBlocks(dayObj) {
-        const customs = state.customBlocks[dayObj.date] || [];
-        return [...dayObj.blocks, ...customs];
+        return [...dayObj.blocks, ...(state.customBlocks[dayObj.date] || [])];
       }
 
       function updateDDay() {
@@ -1930,11 +2067,7 @@
       }
 
       function updateOverallProgress() {
-        let totalHours = 0;
-        let doneHours = 0;
-        let totalTasks = 0;
-        let doneTasks = 0;
-
+        let totalHours = 0, doneHours = 0, totalTasks = 0, doneTasks = 0;
         SCHEDULE_DATA.forEach(d => {
           getDayBlocks(d).forEach(b => {
             totalTasks++;
@@ -1945,7 +2078,6 @@
             }
           });
         });
-
         const pct = totalHours > 0 ? Math.round((doneHours / totalHours) * 100) : 0;
         document.getElementById('overall-pct').textContent = `${pct}%`;
         document.getElementById('overall-bar').style.width = `${pct}%`;
@@ -1954,17 +2086,17 @@
       }
 
       /* ========================================================================
-         6. TAB 1: RENDER DAILY SCHEDULE
+         6. TAB 1: DAILY SCHEDULE RENDER
          ======================================================================== */
       function renderDateStrip() {
         const container = document.getElementById('date-strip');
-        let html = '';
-        let insertedDivider = false;
+        let html = `<div class="date-divider prep">준비 주간</div>`;
+        let insertedExam = false;
 
         SCHEDULE_DATA.forEach(d => {
-          if (d.phase === 'exam' && !insertedDivider) {
-            html += `<div class="date-divider">시험 주간</div>`;
-            insertedDivider = true;
+          if (d.phase === 'exam' && !insertedExam) {
+            html += `<div class="date-divider exam">시험 주간</div>`;
+            insertedExam = true;
           }
           const blocks = getDayBlocks(d);
           const allDone = blocks.length > 0 && blocks.every(b => state.completedBlocks[b.id]);
@@ -1994,36 +2126,31 @@
         const dayObj = SCHEDULE_DATA.find(d => d.date === selectedDate) || SCHEDULE_DATA[0];
         const blocks = getDayBlocks(dayObj);
 
-        // Routine strip
-        const routineEl = document.getElementById('routine-strip');
-        routineEl.innerHTML = dayObj.fixed.map(item => {
+        document.getElementById('routine-strip').innerHTML = dayObj.fixed.map(item => {
           const isHighlight = item.includes('40분 전') || item.includes('공강');
           const isExam = item.includes('📝');
           return `<span class="routine-chip ${isHighlight ? 'highlight' : ''} ${isExam ? 'exam-chip' : ''}">${item}</span>`;
         }).join('');
 
-        // Daily header & progress
-        let dayTotalH = 0;
-        let dayDoneH = 0;
+        let dayTotalH = 0, dayDoneH = 0;
         blocks.forEach(b => {
           dayTotalH += Number(b.hours) || 0;
           if (state.completedBlocks[b.id]) dayDoneH += Number(b.hours) || 0;
         });
-        const dayPct = dayTotalH > 0 ? Math.round((dayDoneH / dayTotalH) * 100) : (blocks.every(b => state.completedBlocks[b.id]) ? 100 : 0);
+        const dayPct = dayTotalH > 0 ? Math.round((dayDoneH / dayTotalH) * 100) : 0;
 
-        document.getElementById('selected-day-title').textContent = `${dayObj.shortDate} (${dayObj.day}) ${dayObj.phase === 'exam' ? '· 시험 주간' : '· 준비 주간'}`;
+        document.getElementById('selected-day-title').textContent = `${dayObj.shortDate} (${dayObj.day}) · ${dayObj.phase === 'exam' ? '시험 주간' : '준비 주간'}`;
         document.getElementById('selected-day-sub').textContent = `${dayDoneH.toFixed(1)}h / ${dayTotalH.toFixed(1)}h`;
         document.getElementById('daily-pct').textContent = `${dayPct}%`;
         document.getElementById('daily-bar').style.width = `${dayPct}%`;
 
-        // Blocks list
         const listEl = document.getElementById('blocks-list');
         listEl.innerHTML = blocks.map(b => {
           const isDone = !!state.completedBlocks[b.id];
           const sc = SUBJECT_COLORS[b.subject] || { color: '#3B82F6', bg: 'rgba(59,130,246,0.16)' };
           const memoVal = (state.memos[b.id] || '').replace(/"/g, '&quot;');
           return `
-            <article class="block-card ${isDone ? 'completed' : ''}" data-block-id="${b.id}">
+            <article class="block-card ${isDone ? 'completed' : ''}">
               <div class="block-top">
                 <button class="check-btn ${isDone ? 'checked' : ''}" data-action="toggle" data-id="${b.id}" aria-label="완료 체크">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -2047,12 +2174,10 @@
           `;
         }).join('');
 
-        // Bind block events
         listEl.querySelectorAll('[data-action="toggle"]').forEach(btn => {
-          btn.addEventListener('click', (e) => {
+          btn.addEventListener('click', () => {
             const id = btn.dataset.id;
-            const next = !state.completedBlocks[id];
-            if (next) {
+            if (!state.completedBlocks[id]) {
               state.completedBlocks[id] = true;
               const rect = btn.getBoundingClientRect();
               triggerConfetti(rect.left + 14, rect.top + 14);
@@ -2074,8 +2199,7 @@
         listEl.querySelectorAll('[data-action="delete"]').forEach(btn => {
           btn.addEventListener('click', () => {
             const id = btn.dataset.id;
-            const arr = state.customBlocks[selectedDate] || [];
-            state.customBlocks[selectedDate] = arr.filter(x => x.id !== id);
+            state.customBlocks[selectedDate] = (state.customBlocks[selectedDate] || []).filter(x => x.id !== id);
             delete state.completedBlocks[id];
             delete state.memos[id];
             saveState();
@@ -2086,14 +2210,12 @@
 
         listEl.querySelectorAll('.memo-input').forEach(input => {
           input.addEventListener('input', () => {
-            const id = input.dataset.memoId;
-            state.memos[id] = input.value;
+            state.memos[input.dataset.memoId] = input.value;
             saveState();
           });
         });
       }
 
-      // Add Custom Task Modal
       document.getElementById('add-task-btn').addEventListener('click', () => {
         const subjectOptions = SUBJECTS_DATA.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
         openModal(`
@@ -2149,20 +2271,16 @@
       });
 
       /* ========================================================================
-         7. TAB 2: RENDER SUBJECTS & GRANULAR TRACKER
+         7. TAB 2: SUBJECTS & GRANULAR TRACKER
          ======================================================================== */
       function renderSubjects() {
         const grid = document.getElementById('subjects-grid');
-
         grid.innerHTML = SUBJECTS_DATA.map(s => {
           const sc = SUBJECT_COLORS[s.name] || { color: '#3B82F6', bg: 'rgba(59,130,246,0.16)' };
-
-          // Calculate progress from granular units + linked daily blocks
           const unitTotal = s.units.length;
           const unitDone = s.units.filter(u => state.checkedUnits[u.id]).length;
 
-          let blockTotal = 0;
-          let blockDone = 0;
+          let blockTotal = 0, blockDone = 0;
           SCHEDULE_DATA.forEach(d => {
             getDayBlocks(d).forEach(b => {
               if (b.subject.includes(s.name)) {
@@ -2175,7 +2293,6 @@
           const totalItems = unitTotal + blockTotal;
           const doneItems = unitDone + blockDone;
           const pct = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0;
-
           const qBadgeStyle = s.written > 0
             ? 'background:var(--rose-soft); color:var(--rose);'
             : 'background:var(--emerald-soft); color:var(--emerald);';
@@ -2183,16 +2300,14 @@
           return `
             <div class="card subject-card">
               <div class="subj-head">
-                <div>
+                <div style="min-width:0;">
                   <h3 class="subj-title">
                     <span class="subj-dot" style="background:${sc.color};"></span>
                     ${s.name}
                   </h3>
                   <div class="subj-exam-info">${s.examInfo}</div>
                 </div>
-                <span class="badge tabular" style="${qBadgeStyle}">
-                  선택 ${s.choice} / 서답 ${s.written}
-                </span>
+                <span class="badge tabular" style="${qBadgeStyle}">선택 ${s.choice} / 서답 ${s.written}</span>
               </div>
 
               <div class="subj-scope">${s.scope}</div>
@@ -2240,9 +2355,9 @@
       }
 
       /* ========================================================================
-         8. TAB 3: TIMESTAMP-BASED DRIFT-FREE FOCUS TIMER
+         8. TAB 3: TIMESTAMP-BASED FOCUS TIMER
          ======================================================================== */
-      const RING_CIRCUMFERENCE = 2 * Math.PI * 106; // ~666.02
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 104; // ~653.45
       let timerTotalSec = 120 * 60;
       let timerRemainingSec = 120 * 60;
       let timerRunning = false;
@@ -2259,8 +2374,7 @@
       function addFocusedSeconds(sec) {
         if (sec <= 0) return;
         const key = getTodayKey();
-        const prev = state.focusMinutesByDate[key] || 0;
-        state.focusMinutesByDate[key] = Number((prev + sec / 60).toFixed(2));
+        state.focusMinutesByDate[key] = Number(((state.focusMinutesByDate[key] || 0) + sec / 60).toFixed(2));
         saveState();
       }
 
@@ -2271,9 +2385,8 @@
           `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
         const ratio = timerTotalSec > 0 ? Math.max(0, Math.min(1, timerRemainingSec / timerTotalSec)) : 0;
-        const offset = RING_CIRCUMFERENCE * (1 - ratio);
         const ring = document.getElementById('timer-ring-fg');
-        ring.style.strokeDashoffset = offset;
+        ring.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - ratio);
         ring.style.stroke = timerRemainingSec === 0 ? 'var(--emerald)' : (timerRunning ? 'var(--accent)' : 'var(--indigo)');
 
         document.getElementById('timer-start-btn').textContent = timerRunning ? '일시정지' : '시작';
@@ -2284,11 +2397,7 @@
         document.getElementById('today-focus-badge').textContent = `오늘 집중 ${todayMins}분`;
 
         const completeBtn = document.getElementById('timer-complete-mission-btn');
-        if (linkedBlock && !state.completedBlocks[linkedBlock.id]) {
-          completeBtn.style.display = 'inline-flex';
-        } else {
-          completeBtn.style.display = 'none';
-        }
+        completeBtn.style.display = (linkedBlock && !state.completedBlocks[linkedBlock.id]) ? 'inline-flex' : 'none';
       }
 
       function timerTick() {
@@ -2324,8 +2433,7 @@
 
       function stopTimer(finished = false) {
         if (timerRunning && lastTickRecordedAt && !finished) {
-          const deltaSec = (Date.now() - lastTickRecordedAt) / 1000;
-          addFocusedSeconds(deltaSec);
+          addFocusedSeconds((Date.now() - lastTickRecordedAt) / 1000);
         }
         timerRunning = false;
         timerEndTime = null;
@@ -2338,8 +2446,10 @@
         timerTotalSec = mins * 60;
         timerRemainingSec = mins * 60;
         linkedBlock = blockObj;
-        document.getElementById('timer-mission-subject').textContent = titleSubject || (mins === 15 ? '15분 휴식 (릴스·숏폼 금지)' : '자유 집중 모드');
-        document.getElementById('timer-mission-text').textContent = titleMission || `${mins}분 집중 세션이 준비되었습니다.`;
+        document.getElementById('timer-mission-subject').textContent =
+          titleSubject || (mins === 15 ? '15분 휴식 (릴스·숏폼 금지)' : '자유 집중 모드');
+        document.getElementById('timer-mission-text').textContent =
+          titleMission || `${mins}분 집중 세션이 준비되었습니다.`;
         updateTimerUI();
       }
 
@@ -2353,27 +2463,20 @@
         if (timerRunning) stopTimer();
         else startTimer();
       });
-
       document.getElementById('timer-reset-btn').addEventListener('click', () => {
         stopTimer();
         timerRemainingSec = timerTotalSec;
         updateTimerUI();
       });
-
       document.getElementById('timer-plus5-btn').addEventListener('click', () => {
         timerTotalSec += 300;
         timerRemainingSec += 300;
         if (timerRunning && timerEndTime) timerEndTime += 300000;
         updateTimerUI();
       });
-
       document.querySelectorAll('[data-preset]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const mins = parseInt(btn.dataset.preset, 10);
-          setTimerMinutes(mins);
-        });
+        btn.addEventListener('click', () => setTimerMinutes(parseInt(btn.dataset.preset, 10)));
       });
-
       document.getElementById('timer-complete-mission-btn').addEventListener('click', () => {
         if (!linkedBlock) return;
         state.completedBlocks[linkedBlock.id] = true;
@@ -2383,8 +2486,6 @@
         updateTimerUI();
         updateOverallProgress();
       });
-
-      // Re-sync timer immediately when returning from iOS lock screen / background
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && timerRunning) timerTick();
       });
@@ -2395,11 +2496,7 @@
       document.getElementById('export-copy-btn').addEventListener('click', () => {
         const json = JSON.stringify(state, null, 2);
         document.getElementById('sync-textarea').value = json;
-        if (copyTextSafe(json)) {
-          showToast('데이터가 클립보드에 복사되었습니다!');
-        } else {
-          showToast('아래 텍스트 박스에서 직접 복사해 주세요.');
-        }
+        showToast(copyTextSafe(json) ? '데이터가 클립보드에 복사되었습니다!' : '아래 텍스트 박스에서 직접 복사해 주세요.');
       });
 
       document.getElementById('export-file-btn').addEventListener('click', () => {
@@ -2426,6 +2523,7 @@
           const def = buildDefaultState();
           state = {
             theme: parsed.theme === 'light' ? 'light' : 'dark',
+            sidebarCollapsed: !!parsed.sidebarCollapsed,
             completedBlocks: parsed.completedBlocks || {},
             memos: parsed.memos || {},
             customBlocks: parsed.customBlocks || {},
@@ -2434,6 +2532,7 @@
           };
           saveState();
           applyTheme();
+          applySidebarState();
           renderDaily();
           renderSubjects();
           updateTimerUI();
@@ -2480,6 +2579,7 @@
           saveState();
           closeModal();
           applyTheme();
+          applySidebarState();
           renderDaily();
           renderSubjects();
           updateTimerUI();
@@ -2488,9 +2588,10 @@
       });
 
       /* ========================================================================
-         10. INITIALIZE APP
+         10. INIT
          ======================================================================== */
       applyTheme();
+      applySidebarState();
       updateDDay();
       setInterval(updateDDay, 30000);
       renderDaily();
